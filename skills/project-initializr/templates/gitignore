@@ -1,0 +1,10 @@
+# Personal agent settings (shared settings live in .claude/settings.json)
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key

@@ -1,0 +1,70 @@
+# ADR-0005: Keeping the workflow after init, the edit reminder
+
+- **Status:** Accepted
+- **Date:** 2026-12-02
+- **Grilled:** yes (`/grill-me` session on 2026-12-01)
+
+## Context
+
+After init, every change should still go through grill → ADR → code, for any agent and any person. The original project blocked Claude Code edits outside `docs/` until an ADR had uncommitted changes. That raised three problems:
+
+- Other agents got no signal at all.
+- Committing the ADR before the code made later edits look uncovered, so the ADR had to stay uncommitted for a whole build.
+- A block invites workarounds.
+
+Research (2026-12-01 and 2026-12-02):
+
+- Most agents have their own hook systems (Codex, Cursor, Gemini CLI, GitHub Copilot, Windsurf, Cline), each in its own format. GitHub describes `preToolUse` as approve or deny, with no "allow with a message", and warns: "Do not assume that the same events, input, or output work unchanged across surfaces" (https://docs.github.com/en/copilot/concepts/agents/hooks).
+- Claude Code: a `PreToolUse` hook that exits 0 without a `permissionDecision` leaves the normal permission flow unchanged. `hookSpecificOutput.additionalContext` is added to Claude's context, and `systemMessage` is a warning shown to the user. `permissionDecision: "allow"` would skip the permission prompt (https://code.claude.com/docs/en/hooks).
+
+## Decision
+
+### Warn, never block
+
+- **Every agent:** `AGENTS.md` carries the workflow.
+- **Claude Code:** `.claude/hooks/adr-reminder.sh`, a `PreToolUse` hook on `Edit|Write|MultiEdit|NotebookEdit`. It always exits 0 and **never returns a `permissionDecision`**.
+- Edits under `docs/` and files outside the project never trigger it.
+
+### When an ADR counts as in progress
+
+A file `docs/adr/NNNN-*.md` (`template.md` doesn't count) changed in any of these ways:
+
+1. **Uncommitted:** staged, unstaged or untracked.
+2. **Committed on this branch** since it left the default branch. The default branch is `origin/HEAD`, then `origin/main` or `origin/master`, then local `main` or `master`.
+3. **Committed but not pushed:** commits after `@{upstream}`. With no upstream, commits after the remote default branch. **With no remote at all, ADR commits from the last 24 hours.**
+4. **Outside git:** an ADR modified in the last 24 hours.
+
+The last rule in case 3 is a build-time refinement. The grill said "with no upstream, every local commit counts as not pushed". Applied literally, a repository that never gets a remote would be silenced forever by its first ADR. The 24-hour window keeps the intent: the first code after init is covered, and the reminder comes back later.
+
+### Who sees it, and how often
+
+- **The agent:** `additionalContext` on every edit until an ADR is in progress. It names the file, states the rule, and tells the agent to stop and tell the user unless the change was already grilled and recorded. Repeating it means it survives context compaction.
+- **The user:** `systemMessage` **once per session**, tracked by a marker file named after the hook's `session_id` in `${TMPDIR:-/tmp}/adr-reminder/`.
+- **Off switch:** starting the agent with `ADR_REMINDER=off` silences it for that session.
+
+## Alternatives considered
+
+- **Blocking edits**, as the original project did: rejected by the owner, who wants warnings, not a fence.
+- **A git `pre-push` or `pre-commit` hook (blocking or warning):** rejected. Each clone has to switch it on, and it was more than the owner wanted.
+- **A CI check with branch protection:** rejected for now (deferred).
+- **Native reminder hooks for every agent:** rejected. Hook systems are built to approve or deny, not to warn, and each format differs and changes.
+- **Asking the user to confirm each edit (`ask`):** rejected. It's a soft fence, and noisy.
+- **Detection by uncommitted ADRs only:** rejected. It warned falsely once the ADR was committed, and forced keeping ADRs uncommitted during a build.
+- **Detection by time only:** rejected. It ignores branches and pushes.
+- **Warning both the agent and the user on every edit:** chosen at first, then replaced. The user sees it once per session instead.
+- **Once per session for both:** rejected. The agent can lose a single reminder to context compaction.
+
+## Consequences
+
+- No one is ever stopped. Claude Code users are reminded at the moment of editing.
+- Limits:
+  - The hook checks that *some* ADR is in progress, not that a grill happened or that the ADR covers the edited file.
+  - It doesn't see edits made through shell commands.
+  - Agents other than Claude Code only get `AGENTS.md`.
+  - Claude Code applies project hooks only after the user trusts the project.
+- Windows needs Git Bash for the hook to run. Without it, the hook fails quietly and never blocks.
+
+## Deferred
+
+- A CI check that fails a pull request without an ADR change.
+- Reminder hooks for other agents, if their hook systems gain warnings that don't block.
