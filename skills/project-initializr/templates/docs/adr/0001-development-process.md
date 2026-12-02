@@ -6,7 +6,11 @@
 
 ## Context
 
-{{PROJECT_NAME}} is built by people and AI coding agents working through git. Decisions made in a chat get lost, and small unreviewed shortcuts add up. The rules have to travel with the repository, so every agent and every clone gets them.
+{{PROJECT_NAME}} is built by people and AI coding agents. Decisions made in a chat get lost, and small unreviewed shortcuts add up. The rules have to travel with the repository, so every agent and every clone gets them.
+
+{{For an existing codebase: one sentence saying the workflow was adopted on it on DATE. Otherwise remove this line.}}
+
+Sections 1 and 2 are the workflow this project took on through the project-initializr skill: the user accepted them as a whole at setup, rather than grilling each point. Section 3 was grilled.
 
 ## Decision
 
@@ -15,34 +19,41 @@
 1. Every feature, fix, refactor, or other change starts with a `grill-me` session with the user: one question at a time, each with a recommended answer, until every branch is resolved.
 2. The outcome is recorded in `docs/adr/NNNN-kebab-title.md` from `docs/adr/template.md`, and listed in the README's ADR index.
 3. Only then is code, or anything outside `docs/`, changed.
-4. **One ADR per area.** A change to an existing area updates that area's ADR: the new decision replaces the old one, and the replaced choice moves to *Alternatives considered*. A new area gets a new ADR with the next number. Git keeps every earlier version.
+4. **One ADR per area.** A change to an existing area updates that area's ADR: the new decision replaces the old one, and the replaced choice moves to *Alternatives considered*. A new area gets a new ADR with the next number. Version control keeps every earlier version.
 5. `grill-me` and `grill-with-docs` are installed per machine (pinned to `mattpocock/skills@e3b90b5`), not copied into this repository. `grill-with-docs` runs only when the user asks for it, and this project's ADR rules win over its own.
 
 ### 2. How it's enforced
 
 - **Instruction files**, committed: `AGENTS.md` holds the workflow and is read by most agents (Codex, Cursor, Copilot, Cline, Amp, OpenCode, Zed, …). `CLAUDE.md` and `GEMINI.md` import it for Claude Code and Gemini CLI.
 - **ADR reminder for Claude Code:** `.claude/hooks/adr-reminder.sh`, a `PreToolUse` hook on `Edit|Write|MultiEdit|NotebookEdit`, registered in `.claude/settings.json`. It **warns and never blocks**. When a file outside `docs/` is edited and no ADR is in progress, the agent is reminded on every such edit and the user sees a warning once per session. An ADR is in progress when a file in `docs/adr/` is uncommitted, committed on the current branch since it left the default branch, or committed but not pushed. With no remote at all, an ADR committed in the last 24 hours counts; outside git, an ADR modified in the last 24 hours counts. Starting the agent with `ADR_REMINDER=off` silences it for a session.
-- `.gitignore` keeps personal agent settings and secrets out of git.
+- `.gitignore` keeps personal agent settings and secrets out of version control.
 
 ### 3. Conventions
 
-- **Naming:** {{NAMING_DECISION}}
 - **Branches:** {{BRANCH_DECISION}}
 - **Agent autonomy:** {{AUTONOMY_DECISION}}
+- **Version control:** {{GIT_DECISION: for example "git, initialized at setup with a first commit on main", or "not under git yet; the branch convention applies once it is"}}
+- **Naming** is a technical convention, recorded in ADR-0002.
 
 ## Alternatives considered
+
+These were weighed when the project-initializr workflow was designed:
 
 - **Block edits until an ADR exists:** rejected in favor of warnings. A hard block gets worked around, while a warning keeps the agent and the user aware without stopping legitimate small fixes.
 - **Reminder hooks for every agent (Codex, Cursor, Copilot, Gemini CLI, …):** rejected. Their hook systems are built to approve or deny, not to warn, and each has its own changing format. `AGENTS.md` carries the rule for them.
 - **Immutable ADRs with "superseded by" chains:** rejected. Readers would have to follow several ADRs to learn the current design.
 - **Copying `grill-me` into the repository:** rejected. It's installed per machine instead.
-{{CONVENTION_ALTERNATIVES}}
+
+Grilled for this project:
+
+{{CONVENTION_ALTERNATIVES: one bullet per rejected branch, autonomy or version-control option, with why}}
 
 ## Consequences
 
 - Each change starts slower, but every decision is recorded with its reasons, so there are fewer reversals.
-- After an ADR is pushed, the next change needs a new or updated ADR.
-- Limits: the reminder checks that an ADR is in progress, not that a grill happened or that the ADR covers the edited file; it doesn't see edits made through shell commands; agents other than Claude Code only get the written rules; Claude Code applies project hooks only after the user trusts the project.
+- Once an ADR's work is pushed (with no remote: a day after it's committed), the next change needs a new or updated ADR.
+- Right after setup, the reminder stays quiet until the setup ADRs are pushed (with no remote, for about a day; without git, for a day after they're written). That window is for building what was just grilled.
+- Limits: the reminder checks that some ADR is in progress, not that a grill happened or that the ADR covers the edited file; it doesn't see edits made through shell commands; agents other than Claude Code only get the written rules; Claude Code applies project hooks only after the user trusts the project.
 
 ## Deferred
 

@@ -8,7 +8,7 @@
 
 {{What the project must do that shapes the technical choices: users, scale, constraints (budget, hosting, compliance), the team's skills, and anything the user fixed up front.}}
 
-**Research:** {{One line per researched choice: the sources (link and date read). Mark any recommendation made without web access "not web-verified (model knowledge as of <cutoff>)".}}
+**Research:** {{One line per researched choice with its sources (link and date read, or the command run on this machine). Mark a recommendation made without web access "not web-verified (model knowledge as of <cutoff>)". For an adopted codebase with no research, write "none; adopted as-is".}}
 
 ## Decision
 
@@ -17,10 +17,10 @@
 | Concern | Choice | Why |
 |---|---|---|
 | Language | {{…}} | {{…}} |
-| Framework | {{…}} | {{…}} |
-| {{Datastore, messaging, hosting, …}} | {{…}} | {{…}} |
+| Framework or main libraries | {{…, or "none"}} | {{…}} |
+| {{Datastore, hosting, … (one row per concern; remove this row if there are none)}} | {{…}} | {{…}} |
 
-{{If the user named the stack: "Chosen by the user; grilled against the idea on DATE." Then the fit findings, and whether anything changed.}}
+{{How the stack was chosen: researched and recommended, or named by the user and grilled against the idea on DATE (with what the fit check found and what changed), or adopted as-is from the existing code.}}
 
 ### Architecture
 
@@ -38,15 +38,15 @@
 
 ### Naming conventions
 
-{{The agreed naming rules for code, files, and data, with any named exceptions.}}
+{{The agreed naming rules for identifiers, files and data, with the named exceptions. This ADR is the only place naming is decided.}}
 
-### Testing approach
+### Quality: testing and observability
 
-{{Test types, where tests live, what must pass before a change is done.}}
+{{Test types, where tests live, what must pass before a change is done, and how the running project is observed (logs, errors, metrics) if that was decided.}}
 
 ## Alternatives considered
 
-{{One bullet per rejected option, with why: stacks, architecture styles, and structures that were weighed.}}
+{{One bullet per rejected option, with why: stacks, architecture styles, structures and naming rules that were weighed. For an adopted codebase where nothing was weighed: "none weighed; adopted as-is".}}
 
 ## Consequences
 

@@ -63,6 +63,8 @@ The last rule in case 3 is a build-time refinement. The grill said "with no upst
   - Agents other than Claude Code only get `AGENTS.md`.
   - Claude Code applies project hooks only after the user trusts the project.
 - Windows needs Git Bash for the hook to run. Without it, the hook fails quietly and never blocks.
+- **A quiet first day.** Right after setup, the reminder stays quiet until the setup ADRs are pushed: with no remote, for about a day; without git, for a day after they're written. The end-to-end runs confirmed it. It's intended, since that window is for building what was just grilled, and the hand-off and the generated ADR-0001 tell the user.
+- The reminder text names what it checked ("none uncommitted, on this branch, or not yet pushed") rather than "on this branch", which was wrong outside git.
 
 ## Deferred
 

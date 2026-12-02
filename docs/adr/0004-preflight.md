@@ -19,6 +19,7 @@ Research (2026-12-02):
 ## Decision
 
 - The skills are **installed per machine, at user level, and never copied into a project.**
+- The agent first tells the user in one line that missing skills may be installed for their account from a pinned version, then runs `scripts/preflight.sh` **from the project folder**. The script also counts the project's own `.agents/skills` and `.claude/skills`, so the working directory matters.
 - `scripts/preflight.sh` checks the known skill folders (`~/.agents/skills`, `~/.claude/skills`, `$CODEX_HOME` or `~/.codex/skills`, `~/.cursor/skills`, `~/.gemini/skills`, `~/.copilot/skills`, `~/.config/opencode/skills`, and the project's own `.agents/skills` and `.claude/skills`). **A skill that's already installed is left alone**, whatever its version, because the user may have customized it.
 - A missing skill is installed from the **pinned commit `e3b90b5238f38cdea5996e16861dcae28ef52eda`** with the **pinned CLI `skills@1.9.1`**, at user level (`-g`), into the agents the CLI detects (no `-a`), with telemetry off (`DISABLE_TELEMETRY=1 DO_NOT_TRACK=1`).
 - The CLI's exit code isn't trusted. Preflight checks the files again afterwards.

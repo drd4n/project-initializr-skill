@@ -135,7 +135,7 @@ adr_in_progress && exit 0
 
 escaped_path="$(json_escape "$relative_path")"
 
-agent_message="ADR reminder (docs/adr/0001-development-process.md): you are editing ${escaped_path}, but no ADR is in progress on this branch. This project's rule is grill-me with the user, then write or update the area's ADR in docs/adr/, then code. If this change was already grilled and its ADR is written, carry on. Otherwise stop, tell the user, and run /grill-me first. This edit was not blocked."
+agent_message="ADR reminder (docs/adr/0001-development-process.md): you are editing ${escaped_path}, but no ADR is in progress (none uncommitted, on this branch, or not yet pushed). This project's rule is grill-me with the user, then write or update the area's ADR in docs/adr/, then code. If this change was already grilled and its ADR is written, carry on. Otherwise stop, tell the user, and run /grill-me first. This edit was not blocked."
 
 user_message="ADR reminder: ${escaped_path} was edited with no ADR in progress (grill-me -> ADR -> code). Shown once per session; start the agent with ADR_REMINDER=off to silence it."
 

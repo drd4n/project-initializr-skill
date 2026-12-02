@@ -28,10 +28,10 @@ What happens:
 
 0. **Preflight.** If [`grill-me` and `grill-with-docs`](https://github.com/mattpocock/skills) aren't installed on your machine, they're installed at user level from a pinned, tested commit, with telemetry off. If that fails, the agent stops and tells you how to install them.
 1. **Your idea.** A sentence is enough to start.
-2. **Idea grill.** Problem, users, scope, product areas, constraints and quality bar, one question at a time. Stack choices are researched as they come up. A stack you name yourself is checked against your idea, not taken for granted. You also choose naming, branch and agent-autonomy conventions, and whether to run `git init`.
+2. **Idea grill.** Problem, users, project name, scope, product areas, constraints and quality bar, one question at a time. Stack choices are researched as they come up. A stack you name yourself is checked against your idea, not taken for granted. You also choose naming, branch and agent-autonomy conventions, and whether to run `git init`.
 3. **Structure phase.** Folder and architecture structure options for your stack, researched and grilled.
-4. **Approval.** Nothing is written until you approve the summary.
-5. **Files**, documents only. The skill doesn't scaffold code.
+4. **Approval.** You see every decision, plus the smaller details the agent proposes to fill in. Nothing is written until you approve.
+5. **ADRs first, then the process files**, documents only. The skill doesn't scaffold code, and existing files are never overwritten. With `git init`, everything goes into one first commit, and a `dev` branch is created if your branch model has one.
 
 ```text
 AGENTS.md                         the workflow + "Project rules from accepted ADRs"

@@ -1,6 +1,6 @@
 # ADR-NNNN: Title
 
-- **Status:** Proposed | Accepted
+- **Status:** Proposed while it's being written | Accepted once the user agrees
 - **Date:** YYYY-MM-DD
 - **Grilled:** yes (`/grill-me` session on YYYY-MM-DD)
 

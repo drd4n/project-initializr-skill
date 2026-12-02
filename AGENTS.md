@@ -15,7 +15,7 @@ If a request contradicts an accepted ADR, stop and say so before doing anything.
 
 - `grill-me` and `grill-with-docs` are installed per machine, not kept in this repository. If they're missing, install the pinned version: `npx skills@1.9.1 add https://github.com/mattpocock/skills/tree/e3b90b5238f38cdea5996e16861dcae28ef52eda -g -s grill-me -s grill-with-docs`.
 - Run `grill-with-docs` only when the user asks for it. When it runs, this repository's ADR rules win over its own.
-- Claude Code shows an **ADR reminder** (`.claude/hooks/adr-reminder.sh`) when a file outside `docs/` is edited and no ADR is in progress. It warns and never blocks.
+- Claude Code shows an **ADR reminder** (`.claude/hooks/adr-reminder.sh`) when a file outside `docs/` is edited and no ADR is in progress (none uncommitted, committed on this branch, or committed but not pushed). It warns and never blocks.
 
 ## Project rules from accepted ADRs
 

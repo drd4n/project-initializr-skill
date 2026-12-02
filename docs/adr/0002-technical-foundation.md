@@ -43,6 +43,7 @@ AGENTS.md  CLAUDE.md  GEMINI.md  .claude/   this repository's own workflow (ADR-
 - `tests/adr-reminder.test.sh` runs the reminder hook against throwaway git repositories, one test per detection case in ADR-0005, plus output validity and the byte-identical copy check.
 - `tests/preflight.test.sh` runs preflight with a fake `HOME` and a stub `npx`, so nothing is installed on the machine.
 - `tests/run.sh` runs both.
+- `tests/check-generated-project.sh <folder> [--adoption]` validates what the skill wrote into a project: every file present, no placeholders left, the hook byte-identical and executable, every ADR on the template and in the README index, `AGENTS.md` rules pointing at real ADRs, no code scaffolded, and the git state. With `--adoption`, it also checks that pre-existing lines were kept and nothing was committed.
 - Before a release: end-to-end runs of the whole skill in throwaway folders with a simulated user (three new projects on different stacks, one adoption of an existing repository) in Claude Code, plus one run in a second agent (cursor-agent). A real Claude Code session in a generated project confirms that the hook's output is accepted. Every throwaway folder, marker file and test install is deleted afterwards.
 
 ## Alternatives considered
