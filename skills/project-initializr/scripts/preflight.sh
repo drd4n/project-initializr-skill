@@ -19,7 +19,8 @@ required_skills=(grill-me grill-with-docs)
 
 home_directory="${HOME:-}"
 
-skill_is_installed() {
+# Prints the folder of an installed skill and returns 0, or returns 1.
+skill_location() {
   local name="$1" directory
   for directory in \
     "$home_directory/.agents/skills" \
@@ -31,9 +32,20 @@ skill_is_installed() {
     "$home_directory/.config/opencode/skills" \
     "./.agents/skills" \
     "./.claude/skills"; do
-    [ -f "$directory/$name/SKILL.md" ] && return 0
+    if [ -f "$directory/$name/SKILL.md" ]; then
+      printf '%s' "$directory/$name"; return 0
+    fi
   done
   return 1
+}
+
+skill_is_installed() { skill_location "$1" >/dev/null; }
+
+report_locations() {
+  local name
+  for name in "${required_skills[@]}"; do
+    echo "preflight: $name: $(skill_location "$name")/SKILL.md"
+  done
 }
 
 missing_skills() {
@@ -55,6 +67,7 @@ manual_instructions() {
 missing="$(missing_skills)"
 if [ -z "$missing" ]; then
   echo "preflight: grill-me and grill-with-docs are installed."
+  report_locations
   exit 0
 fi
 
@@ -81,6 +94,7 @@ DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 \
 missing="$(missing_skills)"
 if [ -z "$missing" ]; then
   echo "preflight: grill-me and grill-with-docs are installed."
+  report_locations
   exit 0
 fi
 

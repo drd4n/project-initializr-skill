@@ -92,6 +92,13 @@ Four simulated runs (a Go API, a Python CLI with no git, a Next.js app, and an e
 - "Product area" is defined.
 - The `0001` template says that its process sections were accepted at setup rather than grilled point by point, and its wording no longer assumes git.
 
+A regression run on the revised skill passed. It found five more gaps, now closed:
+- **Product decisions vs details.** The approval summary's "details" must not hide product decisions (anything users experience or only the user knows); those are asked in the grill.
+- **Bundling.** Low-lock-in tooling and the conventions plus `git init` may be bundled; hard-to-reverse choices may not.
+- **Preflight** reports where it found each skill, and that's the copy to follow.
+- **The summary** names the workflow being adopted.
+- **An existing README** gets the project in an `## About` section.
+
 ## Consequences
 
 - One command ends with a grilled design and real ADRs. The first code change after init is covered by them.

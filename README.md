@@ -61,8 +61,10 @@ When a file outside `docs/` is edited and no ADR is in progress, the agent is re
 
 An ADR counts as in progress when a file in `docs/adr/` is:
 - uncommitted;
-- committed on the current branch since it left the default branch;
+- committed on the current branch since it left its base branch;
 - committed but not pushed.
+
+On integration branches (`main`, `master`, `dev`, `develop`), only uncommitted and unpushed ADRs count.
 
 Two fallbacks use a 24-hour window: with no remote at all, an ADR committed in the last 24 hours counts; outside git, an ADR modified in the last 24 hours counts.
 

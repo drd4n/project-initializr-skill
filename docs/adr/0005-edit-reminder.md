@@ -30,9 +30,11 @@ Research (2026-12-01 and 2026-12-02):
 A file `docs/adr/NNNN-*.md` (`template.md` doesn't count) changed in any of these ways:
 
 1. **Uncommitted:** staged, unstaged or untracked.
-2. **Committed on this branch** since it left the default branch. The default branch is `origin/HEAD`, then `origin/main` or `origin/master`, then local `main` or `master`.
-3. **Committed but not pushed:** commits after `@{upstream}`. With no upstream, commits after the remote default branch. **With no remote at all, ADR commits from the last 24 hours.**
+2. **Committed on this branch since it left its base branch.** The base is the nearest **integration branch** (`dev`, `develop`, `main`, `master`, local or on `origin`): the one whose merge base with HEAD has the fewest commits up to HEAD. This rule is skipped on integration branches themselves.
+3. **Committed but not pushed:** commits after `@{upstream}`. With no upstream, commits after the nearest `origin` integration branch. **With no remote at all, ADR commits from the last 24 hours.**
 4. **Outside git:** an ADR modified in the last 24 hours.
+
+Rule 2 was refined after the end-to-end regression run. It first measured from the default branch (`main`). Under the recommended `main` ← `dev` ← `implementation/*` model, any ADR merged into `dev` then counted as in progress on `dev` and on every implementation branch until the owner merged `dev` into `main`, which could silence the reminder for weeks. Measuring from the nearest integration branch, and not applying rule 2 on integration branches, fixes it. `tests/adr-reminder.test.sh` has the cases, and they fail against the old rule.
 
 The last rule in case 3 is a build-time refinement. The grill said "with no upstream, every local commit counts as not pushed". Applied literally, a repository that never gets a remote would be silenced forever by its first ADR. The 24-hour window keeps the intent: the first code after init is covered, and the reminder comes back later.
 
@@ -51,6 +53,7 @@ The last rule in case 3 is a build-time refinement. The grill said "with no upst
 - **Asking the user to confirm each edit (`ask`):** rejected. It's a soft fence, and noisy.
 - **Detection by uncommitted ADRs only:** rejected. It warned falsely once the ADR was committed, and forced keeping ADRs uncommitted during a build.
 - **Detection by time only:** rejected. It ignores branches and pushes.
+- **Measuring rule 2 from the default branch:** the first version. Replaced because it treated everything merged into `dev` as in progress until the owner's next merge into `main`.
 - **Warning both the agent and the user on every edit:** chosen at first, then replaced. The user sees it once per session instead.
 - **Once per session for both:** rejected. The agent can lose a single reminder to context compaction.
 

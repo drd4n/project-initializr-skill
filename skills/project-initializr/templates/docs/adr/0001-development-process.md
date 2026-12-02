@@ -6,9 +6,7 @@
 
 ## Context
 
-{{PROJECT_NAME}} is built by people and AI coding agents. Decisions made in a chat get lost, and small unreviewed shortcuts add up. The rules have to travel with the repository, so every agent and every clone gets them.
-
-{{For an existing codebase: one sentence saying the workflow was adopted on it on DATE. Otherwise remove this line.}}
+{{PROJECT_NAME}} is built by people and AI coding agents. Decisions made in a chat get lost, and small unreviewed shortcuts add up. The rules have to travel with the repository, so every agent and every clone gets them.{{ For an existing codebase: one more sentence saying the workflow was adopted on it on DATE; otherwise nothing.}}
 
 Sections 1 and 2 are the workflow this project took on through the project-initializr skill: the user accepted them as a whole at setup, rather than grilling each point. Section 3 was grilled.
 
@@ -25,7 +23,7 @@ Sections 1 and 2 are the workflow this project took on through the project-initi
 ### 2. How it's enforced
 
 - **Instruction files**, committed: `AGENTS.md` holds the workflow and is read by most agents (Codex, Cursor, Copilot, Cline, Amp, OpenCode, Zed, …). `CLAUDE.md` and `GEMINI.md` import it for Claude Code and Gemini CLI.
-- **ADR reminder for Claude Code:** `.claude/hooks/adr-reminder.sh`, a `PreToolUse` hook on `Edit|Write|MultiEdit|NotebookEdit`, registered in `.claude/settings.json`. It **warns and never blocks**. When a file outside `docs/` is edited and no ADR is in progress, the agent is reminded on every such edit and the user sees a warning once per session. An ADR is in progress when a file in `docs/adr/` is uncommitted, committed on the current branch since it left the default branch, or committed but not pushed. With no remote at all, an ADR committed in the last 24 hours counts; outside git, an ADR modified in the last 24 hours counts. Starting the agent with `ADR_REMINDER=off` silences it for a session.
+- **ADR reminder for Claude Code:** `.claude/hooks/adr-reminder.sh`, a `PreToolUse` hook on `Edit|Write|MultiEdit|NotebookEdit`, registered in `.claude/settings.json`. It **warns and never blocks**. When a file outside `docs/` is edited and no ADR is in progress, the agent is reminded on every such edit and the user sees a warning once per session. An ADR is in progress when a file in `docs/adr/` is uncommitted, committed on the current branch since it left its base branch, or committed but not pushed. On integration branches (`main`, `master`, `dev`, `develop`), only uncommitted and unpushed ADRs count. With no remote at all, an ADR committed in the last 24 hours counts; outside git, an ADR modified in the last 24 hours counts. Starting the agent with `ADR_REMINDER=off` silences it for a session.
 - `.gitignore` keeps personal agent settings and secrets out of version control.
 
 ### 3. Conventions

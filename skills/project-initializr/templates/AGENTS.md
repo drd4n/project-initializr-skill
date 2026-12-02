@@ -15,7 +15,7 @@ If a request contradicts an accepted ADR, stop and say so before doing anything.
 
 - `grill-me` and `grill-with-docs` are installed per machine, not kept in this repository. If they're missing, install the pinned version: `npx skills@1.9.1 add https://github.com/mattpocock/skills/tree/e3b90b5238f38cdea5996e16861dcae28ef52eda -g -s grill-me -s grill-with-docs`.
 - Run `grill-with-docs` only when the user asks for it. When it runs, this project's ADR rules win over its own: every change gets a full ADR from the template, not a one-paragraph ADR written "sparingly". Its `CONTEXT.md` glossary is welcome.
-- Claude Code shows an **ADR reminder** (`.claude/hooks/adr-reminder.sh`) when a file outside `docs/` is edited and no ADR is in progress. It warns and never blocks. An ADR counts as in progress when it is uncommitted, committed on the current branch since it left the default branch, or committed but not pushed yet. With no remote, an ADR committed in the last 24 hours counts; outside git, an ADR modified in the last 24 hours counts. Other agents get no reminder, so follow the workflow above yourself.
+- Claude Code shows an **ADR reminder** (`.claude/hooks/adr-reminder.sh`) when a file outside `docs/` is edited and no ADR is in progress. It warns and never blocks. An ADR counts as in progress when it is uncommitted, committed on the current branch since it left its base branch, or committed but not pushed yet. On integration branches (`main`, `master`, `dev`, `develop`), only uncommitted and unpushed ADRs count. With no remote, an ADR committed in the last 24 hours counts; outside git, an ADR modified in the last 24 hours counts. Other agents get no reminder, so follow the workflow above yourself.
 
 ## Project rules from accepted ADRs
 

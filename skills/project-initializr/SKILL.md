@@ -13,12 +13,14 @@ You turn the user's idea into a project whose decisions are grilled and recorded
 
 - **One question at a time.** A decision question gets lettered options and your recommended answer with the reason. Wait for the answer before moving on. Never answer on the user's behalf.
   - **Open questions** have no lettered options, but offer a suggestion when you can. Use them only for things only the user knows: their idea, the project name, and in an existing project why something was done.
-  - **Bundling:** several small, closely related details that share one recommendation (for example file naming plus test location) may go into one question as a recommended set the user can accept or amend. Never bundle real trade-offs.
-  - **Depth follows size.** A weekend tool needs fewer questions than a product. Stop when every branch that matters for this idea is resolved, not at a fixed count.
+  - **Bundling:** several small, closely related details that share one recommendation may go into one question as a recommended set the user can accept or amend. Examples: file naming plus test location; the three conventions plus `git init`; low-lock-in tooling such as the test runner and linter. Choices that are hard to reverse (language, framework, datastore, hosting, architecture) always get their own researched question.
+  - **Depth follows size.** A weekend tool needs fewer questions than a product. Stop when every branch that matters for this idea is resolved, not at a fixed count. This skill decides how deep to go; `grill-me` decides how each question is asked.
 - **Use normal technical language.** Users learn along the way. When the user asks what a term means, explain it, comparing with something they know if that helps. Don't pre-simplify.
 - **Look before you ask.** If a question can be answered by reading the project folder or the machine, read it instead of asking.
 - **Research with sources.** When a choice depends on facts that change (frameworks, libraries, hosting, tooling, versions), search the web before recommending, and keep the links and the date read for the ADR. Facts read from this machine count too; name the command (for example "`go version` on DATE"). If you can't search the web, say so once, answer from your own knowledge, and label those recommendations "not web-verified (model knowledge as of <your cutoff>)" in the grill and in the ADR.
 - **Nothing undecided goes into an ADR.** Every decision you write down was either answered in the grill or shown as a proposed detail in the approval summary (step 5). Anything else goes under *Deferred*.
+  - A **product decision** changes what users experience, or depends on something only the user knows (timezones, retention, who may do what, what happens when something fails). Ask it in the grill.
+  - A **detail** is something the user wouldn't choose themselves (formats, sensible limits, internal names). Propose it in the summary.
 - **No files until the user approves.** Write nothing into the project until the user has explicitly approved the summary in step 5. Ask for approval when you're ready.
 - **Never overwrite an existing file.** In either mode, if a file you're about to write already exists, merge into it using the rules in "Merging into existing files".
 - **Agent-neutral.** Ask questions in plain text. If your tool has a structured question UI you may use it, but the flow must not depend on it.
@@ -48,7 +50,7 @@ If the user hasn't described their idea yet, ask for it (an open question). A se
 
 ## Step 2: Grill the idea
 
-Run the `grill-me` skill on the idea. Follow the **user-level** copy (the one preflight found, usually `~/.agents/skills/grill-me/SKILL.md`), not a copy inside some other project. If your agent can invoke skills, invoke it. If it can't (no skill support, or the installed version is user-only, marked `disable-model-invocation`), read its `SKILL.md` and follow it yourself. If it only delegates to another skill, follow that skill. **This skill's steps and ground rules still apply while you grill:** the coverage below, research, conventions, and no files before approval.
+Run the `grill-me` skill on the idea. Follow the copy preflight reported (usually `~/.agents/skills/grill-me/SKILL.md`), not a copy belonging to some other repository your agent happens to have open. If your agent can invoke skills, invoke it. If it can't (no skill support, or the installed version is user-only, marked `disable-model-invocation`), read its `SKILL.md` and follow it yourself. If it only delegates to another skill, follow that skill. **This skill's steps and ground rules still apply while you grill:** the coverage below, research, conventions, and no files before approval.
 
 Cover every branch that applies:
 
@@ -92,8 +94,9 @@ Once the stack is settled:
 Show a summary and ask the user to approve it:
 
 1. **The project name** and each ADR with its decisions, a line or two each.
-2. **Details I'll fill in**: every smaller decision you'd otherwise have to invent while writing the ADRs "precisely enough to implement" (limits, formats, error shapes, edge-case behaviour, default values), each with your proposed value. The user can change any of them.
-3. **The files** you'll write.
+2. **Details I'll fill in**: every smaller decision you'd otherwise have to invent while writing the ADRs "precisely enough to implement" (limits, formats, error shapes, internal names, default values), each with your proposed value. The user can change any of them. Product decisions don't belong here (see the ground rules).
+3. **The workflow they're adopting**: grill → ADR → code for every change, `AGENTS.md` for every agent, and the Claude Code reminder that warns and never blocks.
+4. **The files** you'll write.
 
 Change anything they ask for, and write nothing until they say yes. After approval, don't add product decisions that weren't in the grill or the summary: put them under *Deferred* instead.
 
@@ -115,7 +118,7 @@ Now that the ADRs exist, copy from `<skill-dir>/templates/` and replace every `{
 | `claude/settings.json` | `.claude/settings.json` | |
 | `claude/hooks/adr-reminder.sh` | `.claude/hooks/adr-reminder.sh` | Copy it byte for byte, then make it executable (`chmod +x`). |
 | `docs/adr/template.md` | `docs/adr/template.md` | Copy it byte for byte. |
-| `README.md` | `README.md` | The project description, one ADR index row per ADR, and a one-line summary of each decision. |
+| `README.md` | `README.md` | The project description, and one row per ADR in the index table with a one-line summary of its decision. |
 | `gitignore` | `.gitignore` | You may add the chosen stack's standard ignores (build output, dependencies, local databases). |
 
 Don't scaffold code: no generators, no source folders, no build files. The first code is written later as normal work, covered by these ADRs.
@@ -133,7 +136,7 @@ Tell the user:
 - the workflow from now on: read the ADRs → `/grill-me` → update or create the area's ADR → code;
 - how the reminder works:
   - Claude Code only, after they trust the project. It warns and never blocks, and `ADR_REMINDER=off` silences it for a session. Other agents follow `AGENTS.md`.
-  - Uncommitted or unpushed ADR changes count as "in progress". With no remote, ADRs committed in the last 24 hours count; without git, ADRs modified in the last 24 hours count.
+  - An ADR counts as "in progress" when it's uncommitted, committed on the current branch since it left its base branch, or committed but not pushed. On integration branches (`main`, `master`, `dev`, `develop`), only uncommitted and unpushed ADRs count. With no remote, ADRs committed in the last 24 hours count; without git, ADRs modified in the last 24 hours count.
   - So right after init, the reminder stays quiet for about a day, or until the ADRs are pushed. That window is meant for building what was just grilled;
 - to run `grill-with-docs` only when they want its glossary, and that the project's ADR rules win over its own.
 
@@ -142,6 +145,7 @@ Tell the user:
 Use these rules whenever a destination file already exists, in either mode:
 
 - **Markdown files** (`README.md`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`): keep every existing line. Append the template's sections at the end, without the template's top-level `#` title. Don't repeat a rule the file already states; list only new rules.
+- **`README.md`:** put the project name and description in a new `## About` section before the appended sections, since the existing title may not be the project's.
 - **`CLAUDE.md`:** also make sure it contains a line `@AGENTS.md`. **`GEMINI.md`:** make sure it contains `@./AGENTS.md`.
 - **`.claude/settings.json`:** merge the `PreToolUse` entry into the existing JSON and keep everything already there.
 - **`.gitignore`:** append only the patterns that are missing, each under its comment header from the template.

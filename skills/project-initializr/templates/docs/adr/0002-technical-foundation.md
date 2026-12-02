@@ -34,11 +34,14 @@
 
 - **Dependency rules:** {{which layer or module may import which}}
 - **Shared helpers:** {{where they live and what they may depend on}}
-- **File naming:** {{the agreed pattern}}
 
 ### Naming conventions
 
-{{The agreed naming rules for identifiers, files and data, with the named exceptions. This ADR is the only place naming is decided.}}
+{{The agreed naming rules for identifiers, files and folders, and data, with the named exceptions. This section is the only place naming is decided.}}
+
+### Configuration and deployment
+
+{{How the project is configured (environment variables, files) and where and how it runs, unless deployment has its own area ADR. Remove this section if it doesn't apply yet.}}
 
 ### Quality: testing and observability
 

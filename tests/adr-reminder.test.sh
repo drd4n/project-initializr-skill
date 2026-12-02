@@ -156,6 +156,40 @@ g "$project" add -A
 g "$project" commit -q -m "ADR 2"
 run_hook "$project" "$project/src/main.txt" remote-4; expect "branch without upstream, ADR committed on it: silent" silent "$output"
 
+# --- main <- dev <- implementation/* (integration branches) -------------------
+project="$(new_project dev-model)"
+g "$project" init -q
+printf '# ADR 1\n' > "$project/docs/adr/0001-process.md"
+g "$project" add -A
+GIT_AUTHOR_DATE="$old_date" GIT_COMMITTER_DATE="$old_date" g "$project" commit -q -m "setup"
+g "$project" switch -q -c dev
+printf '# ADR 2\n' > "$project/docs/adr/0002-area.md"
+g "$project" add -A
+GIT_AUTHOR_DATE="$old_date" GIT_COMMITTER_DATE="$old_date" g "$project" commit -q -m "area ADR merged into dev"
+run_hook "$project" "$project/src/main.txt" dev-1; expect "on dev, old ADR on dev but not in main: warns" agent-and-user "$output"
+g "$project" switch -q -c implementation/next
+run_hook "$project" "$project/src/main.txt" dev-2; expect "implementation branch off dev with no ADR of its own: warns" agent-and-user "$output"
+printf '# ADR 3\n' > "$project/docs/adr/0003-next.md"
+g "$project" add -A
+GIT_AUTHOR_DATE="$old_date" GIT_COMMITTER_DATE="$old_date" g "$project" commit -q -m "next ADR"
+run_hook "$project" "$project/src/main.txt" dev-3; expect "implementation branch off dev with its own ADR commit: silent" silent "$output"
+
+remote="$work_directory/remote-dev.git"
+git init -q --bare "$remote"
+project="$(new_git_project dev-remote)"
+g "$project" remote add origin "$remote"
+g "$project" push -q -u origin main 2>/dev/null
+g "$project" switch -q -c dev
+g "$project" push -q -u origin dev 2>/dev/null
+printf '# ADR\n' > "$project/docs/adr/0001-process.md"
+g "$project" add -A
+g "$project" commit -q -m "ADR on dev"
+run_hook "$project" "$project/src/main.txt" dev-4; expect "on dev with upstream, ADR not pushed: silent" silent "$output"
+g "$project" push -q origin dev 2>/dev/null
+run_hook "$project" "$project/src/main.txt" dev-5; expect "on dev with upstream, ADR pushed (not yet in main): warns" agent-and-user "$output"
+g "$project" switch -q -c implementation/other
+run_hook "$project" "$project/src/main.txt" dev-6; expect "implementation branch without upstream, ADR only on origin/dev: warns" agent-and-user "$output"
+
 # --- once per session for the user, every edit for the agent -----------------
 project="$(new_project sessions)"
 run_hook "$project" "$project/src/a.txt" session-a; expect "first warning in a session reaches the user" agent-and-user "$output"

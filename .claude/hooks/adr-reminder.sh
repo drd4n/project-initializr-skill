@@ -64,26 +64,30 @@ adr_changed_since() {
     | grep -qE "$adr_file_pattern"
 }
 
-# The remote default branch (e.g. origin/main), if there is one.
-remote_default_branch() {
-  local reference
-  reference="$(git -C "$project_root" symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev/null)"
-  if [ -n "$reference" ]; then printf '%s' "$reference"; return; fi
-  for reference in origin/main origin/master; do
-    if git -C "$project_root" rev-parse -q --verify "refs/remotes/$reference" >/dev/null; then
-      printf '%s' "$reference"; return
-    fi
-  done
+# Branches that collect finished work. On these, an ADR committed earlier
+# doesn't mean the current edit is covered, so only uncommitted and unpushed
+# ADRs count there.
+integration_branches="dev develop main master"
+
+is_integration_branch() {
+  case " $integration_branches " in *" $1 "*) return 0 ;; esac
+  return 1
 }
 
-# The local default branch (main or master), if there is one.
-local_default_branch() {
-  local reference
-  for reference in main master; do
-    if git -C "$project_root" rev-parse -q --verify "refs/heads/$reference" >/dev/null; then
-      printf '%s' "$reference"; return
+# Prints the merge base between HEAD and the nearest of the given
+# references: the one with the fewest commits from the merge base to HEAD.
+nearest_merge_base() {
+  local reference merge_base count best_base="" best_count=""
+  for reference in "$@"; do
+    git -C "$project_root" rev-parse -q --verify "$reference" >/dev/null 2>&1 || continue
+    merge_base="$(git -C "$project_root" merge-base HEAD "$reference" 2>/dev/null)" || continue
+    [ -n "$merge_base" ] || continue
+    count="$(git -C "$project_root" rev-list --count "$merge_base..HEAD" 2>/dev/null)" || continue
+    if [ -z "$best_count" ] || [ "$count" -lt "$best_count" ]; then
+      best_base="$merge_base"; best_count="$count"
     fi
   done
+  printf '%s' "$best_base"
 }
 
 adr_in_progress() {
@@ -100,14 +104,19 @@ adr_in_progress() {
 
   git -C "$project_root" rev-parse -q --verify HEAD >/dev/null || return 1
 
-  local default_branch merge_base remotes
-  default_branch="$(remote_default_branch)"
-  [ -z "$default_branch" ] && default_branch="$(local_default_branch)"
+  local current_branch name base candidates=() remote_candidates=()
+  current_branch="$(git -C "$project_root" symbolic-ref -q --short HEAD 2>/dev/null)"
+  for name in $integration_branches; do
+    [ "$name" = "$current_branch" ] || candidates+=("refs/heads/$name")
+    candidates+=("refs/remotes/origin/$name")
+    remote_candidates+=("refs/remotes/origin/$name")
+  done
 
-  # 2. Committed on this branch since it left the default branch.
-  if [ -n "$default_branch" ]; then
-    merge_base="$(git -C "$project_root" merge-base HEAD "$default_branch" 2>/dev/null)"
-    if [ -n "$merge_base" ] && adr_changed_since "$merge_base"; then
+  # 2. Committed on this branch since it left its base branch (the nearest
+  #    integration branch). Not checked on integration branches themselves.
+  if [ -n "$current_branch" ] && ! is_integration_branch "$current_branch"; then
+    base="$(nearest_merge_base "${candidates[@]}")"
+    if [ -n "$base" ] && adr_changed_since "$base"; then
       return 0
     fi
   fi
@@ -115,17 +124,15 @@ adr_in_progress() {
   # 3. Committed but not pushed yet.
   if git -C "$project_root" rev-parse -q --verify '@{upstream}' >/dev/null 2>&1; then
     adr_changed_since '@{upstream}' && return 0
-  elif [ -n "$(remote_default_branch)" ]; then
-    adr_changed_since "$(remote_default_branch)" && return 0
+  elif [ -n "$(git -C "$project_root" remote 2>/dev/null)" ]; then
+    base="$(nearest_merge_base "${remote_candidates[@]}")"
+    [ -n "$base" ] && adr_changed_since "$base" && return 0
   else
-    remotes="$(git -C "$project_root" remote 2>/dev/null)"
-    if [ -z "$remotes" ]; then
-      # No remote at all, so nothing has been pushed. Count ADR commits from
-      # the last 24 hours, so a repository that never gets a remote is not
-      # silenced forever by its first ADR.
-      git -C "$project_root" log --since='24 hours ago' --name-only --format= HEAD -- docs/adr 2>/dev/null \
-        | grep -qE "$adr_file_pattern" && return 0
-    fi
+    # No remote at all, so nothing has been pushed. Count ADR commits from
+    # the last 24 hours, so a repository that never gets a remote is not
+    # silenced forever by its first ADR.
+    git -C "$project_root" log --since='24 hours ago' --name-only --format= HEAD -- docs/adr 2>/dev/null \
+      | grep -qE "$adr_file_pattern" && return 0
   fi
 
   return 1
