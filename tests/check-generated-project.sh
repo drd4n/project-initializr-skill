@@ -108,7 +108,8 @@ else
   check "no code was scaffolded" "[ -z \"\$unexpected\" ]" "unexpected files: $unexpected"
   if [ -d .git ]; then
     uncommitted="$(git status --porcelain --untracked-files=all | sed 's/^...//' | grep -vE "$install_files")"
-    check "git: setup committed, nothing left uncommitted" "[ \"\$(git rev-list --count HEAD 2>/dev/null)\" -ge 1 ] && [ -z \"\$uncommitted\" ]" "uncommitted: $uncommitted"
+    commit_count="$(git rev-list --count HEAD 2>/dev/null || echo 0)"
+    check "git: setup committed, nothing left uncommitted" "[ \"$commit_count\" -ge 1 ] && [ -z \"\$uncommitted\" ]" "commits: $commit_count; uncommitted: $uncommitted"
     check "git: setup commit not pushed" "[ -z \"\$(git branch -r --contains HEAD 2>/dev/null)\" ]"
   fi
 fi

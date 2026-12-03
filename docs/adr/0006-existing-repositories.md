@@ -13,11 +13,12 @@ The skill is called an initializer, but public users will run it in repositories
 **Light adoption:**
 
 1. Preflight, as for new projects (ADR-0004). All of the skill's ground rules apply.
-2. Read the code and docs, including how to build and test. A broken build or failing tests get noted and reported, not fixed.
+2. Read the code and docs, including how to build and test, and run the tests when that needs no install step. A broken build or failing tests are reported and recorded in ADR-0002's quality section as the current state, not fixed.
 3. Grill the adoption, following the `grill-me` file preflight printed (ADR-0004). It's shorter than a new-project grill because the design exists:
    - confirm what was found;
    - ask why the main choices were made, as open questions;
    - ask the conventions as the same accept-or-change set as a new project (ADR-0003), recommending what the code and history show, and the new-project defaults where they show nothing;
+   - confirm, as one set, the structure and code-style details the code shows (layers, import rules, helpers, file naming, test location, formatting), since the structure phase is skipped;
    - run the same git checks as a new project, and ask about `git init` if there's no repository;
    - raise contradictions between existing files and the workflow **before** approval.
 
@@ -36,7 +37,7 @@ The skill is called an initializer, but public users will run it in repositories
    - The user's own uncommitted changes stay out of the commit and carry over to the new branch as they are. A file the run changed that also has the user's own uncommitted edits is left out of the commit, and the hand-off says so.
    - If the commit fails (no user name or email, or a pre-commit check), it's never bypassed: no `--no-verify`, no identity set on the user's behalf. The files stay uncommitted on the new branch, and the hand-off says why.
    - If the run just ran `git init`, or the user chose to use a parent repository, nothing is committed and no branch is created. A first commit would hold all of the existing code, and that's the user's to make.
-   - The hand-off names the branch and its base, and says that the reminder stays quiet on that branch (its ADRs count as in progress there) and works normally once it's merged.
+   - The hand-off names the branch and its base, and says that the reminder stays quiet on that branch (its ADRs count as in progress there) and works normally once it's merged and pushed (with no remote, about a day after the merge). If the commit failed, it says why and how to commit.
 8. A **partly initialized** repository (an `AGENTS.md` workflow without ADR-0001, or the reverse) uses the same mode to add only the missing parts.
 
 ## Alternatives considered

@@ -68,6 +68,7 @@ The last rule in case 3 is a build-time refinement. The grill said "with no upst
   - It doesn't see edits made through shell commands. This happens in practice: in the 2026-12-03 re-test, an agent wrote a file with `printf … >` without being asked to, and no reminder appeared.
   - Agents other than Claude Code only get `AGENTS.md`.
   - Claude Code applies project hooks only after the user trusts the project.
+- In a project folder inside a larger repository, Claude Code loads `.claude/settings.json` only from the folder it's started in. The reminder runs when Claude Code is started in the project folder, not at the parent's root, and the hand-off says so.
 - Windows needs Git Bash for the hook to run. Without it, the hook fails quietly and never blocks.
 - **A quiet first day.** Right after setup, the reminder stays quiet until the setup ADRs are pushed: with no remote, for about a day; without git, for a day after they're written. The end-to-end runs confirmed it. It's intended, since that window is for building what was just grilled, and the hand-off and the generated ADR-0001 tell the user.
 - The reminder text names what it checked: in git, "none uncommitted, on this branch, or not yet pushed"; outside git, "none modified in the last 24 hours". The first version said "on this branch", and then used the git wording outside git too, which was wrong there.

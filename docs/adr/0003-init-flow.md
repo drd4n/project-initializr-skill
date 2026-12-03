@@ -22,7 +22,7 @@ Users usually start with an idea, not a design. The workflow this skill packages
 2. **Idea grill:** a full grill on the idea, including the **project name**, following the `grill-me` file preflight printed (ADR-0004).
    - Stack and tool questions are **researched online when they come up**, then presented with their trade-offs and a recommendation that fits the idea.
    - A stack the user already named is **grilled against the idea**: researched for fit, questioned where it looks weak, then kept or changed by the user, part by part.
-   - Each product area is also grilled for its **rules**: who may do what; lifecycle (someone leaves, data is deleted, access is revoked); failures (what users see when something goes wrong); conflicts (ties, double submissions, two people editing at once).
+   - Each product area is also grilled for its **rules**: who may do and see what; lifecycle (someone leaves, data is deleted, access is revoked); failures (what users see when something goes wrong); conflicts (ties, double submissions, two people editing at once). A prompt that doesn't apply is skipped with a one-line note. The grill also covers how the project is installed, run or deployed, and whether CI runs it.
    - **Everything the ADRs need is asked here.** Standard answers come as accept-or-change sets; hard-to-reverse choices get their own researched question.
    - The **conventions** (naming, branch model, agent autonomy) and `git init` are asked as **one accept-or-change set that names each item's main alternative**, with the idiom examples adapted to the language. The recommended set: full names (alternative: the language's usual style); `main` ← `dev` ← `implementation/*` (alternative: trunk-based, only `main` plus short-lived branches); the autonomy default below (alternative: the agent decides gaps itself and records them); `git init`: yes.
    - **The recommended autonomy default for generated projects:** the agent acts on its own only after the user explicitly approves a grilled plan, and asks for approval when it's ready. For every gap the ADRs don't cover, it asks the user "grill now, or note for later?"
@@ -41,8 +41,8 @@ Users usually start with an idea, not a design. The workflow this skill packages
    - `0003-…` onwards: one ADR per product area. An area is a part of the product that changes for its own reasons: a capability, an interface, or a cross-cutting concern big enough to change on its own. Zero areas is fine for a small tool.
 
    Every ADR is **drafted in the agent's notes** before approval. Any choice a draft needs that the grill didn't settle goes back to the user as one more question or set.
-5. **Approval:** a recap of the project name, each ADR's decisions and the file list. It adds nothing new: everything in it was answered in the grill. Nothing is written before the user says yes.
-6. **ADRs** are written first. If writing them still turns up a choice the grill didn't settle, the agent doesn't decide it. It collects every such item and asks once, as a list, before step 7: for each, **grill now** (the answer goes into the ADR) or **note for later** (it goes under *Deferred* with what would bring it back). Mechanical items with one sensible answer are just written. The agent never decides on its own during setup.
+5. **Approval:** a recap of the project name, each ADR's decisions, the file list, and what will happen in git (or why nothing will be committed). It adds nothing new: everything in it was answered in the grill. Nothing is written before the user says yes. Items step 6 still finds are decided by the user in its list, without a second approval.
+6. **ADRs** are written first. If writing them still turns up a choice the grill didn't settle, the agent doesn't decide it. It leaves a marker in the ADR, collects every such item and asks once, as a list with the trigger it proposes for each, before step 7: **grill now** (the answer goes into the ADR) or **note for later** (it goes under *Deferred* with that trigger; at setup there's no stopgap, since nothing is built yet). Mechanical items are just written. The agent never decides on its own during setup. ADR-0001's *Version control* line is corrected if step 8 turns out differently.
 7. **Process files**, documents only, with no code skeleton:
    - `AGENTS.md`: the workflow, and a "Project rules from accepted ADRs" list built from the ADRs, always including the branch and autonomy rules;
    - `CLAUDE.md` and `GEMINI.md`, both importing `AGENTS.md`;
@@ -56,10 +56,10 @@ Users usually start with an idea, not a design. The workflow this skill packages
    - The user said yes to `git init`: `git init -b main` (or the convention's default branch), then the setup commit.
    - A fresh clone: the setup commit on the current branch.
    - The **setup commit** is the one commit allowed directly on the default branch. If the branch model has an integration branch like `dev`, it's created from that commit. No remote is added and nothing is pushed.
-   - **No commit** when git has no user name or email (the agent doesn't set them and doesn't create `dev`), or when the user chose the parent repository. The files are left for the user to commit.
+   - **No commit** when git has no user name or email (the files are staged; the agent doesn't set an identity and doesn't create `dev`), or when the user chose the parent repository (the files are left for the user to commit).
    - Git older than 2.28 at this point: no `git init` and no commit.
    - The user said no, or git isn't installed: git is left alone.
-9. **Hand-off:** what was created, how the workflow continues, and how the reminder behaves, including its quiet first day. If nothing was committed, why, and the commands to finish. If the skill's own install files are in the folder, that they weren't committed and can be removed (`npx skills remove project-initializr`) or committed to pin the skill for the team.
+9. **Hand-off:** what was created, how the workflow continues, and how the reminder behaves, including its quiet first day. If nothing was committed, why, and the commands to finish (also when git was declined). In a parent repository, that Claude Code loads `.claude/settings.json` only from the folder it's started in, so the reminder runs when it's started in this folder. If the skill's own install files are in the folder, that they weren't committed and can be removed (`npx skills remove project-initializr`) or committed to pin the skill for the team.
 
 ### Rules inside the flow
 
@@ -72,6 +72,9 @@ Users usually start with an idea, not a design. The workflow this skill packages
   - Small related choices that share one recommendation come as an accept-or-change set. Real trade-offs never do.
   - Depth follows the project's size.
 - **Everything in an ADR was asked in the grill.** There is no list of details for the agent to fill in. What the user leaves open goes under *Deferred*.
+  - **Mechanical** items, which follow directly from an approved answer or have exactly one sensible answer, are just written. Anything with two reasonable answers, however small, is a choice and goes into a set.
+  - *Consequences* and *Deferred* add no new choices: *Deferred* lists only what came up and was left open.
+  - The autonomy rule the user picks applies after setup; during setup the agent always asks.
 - **Research records:** sources (link and date read) go into the ADR. Without web access, the agent says so once and labels its recommendations "not web-verified (model knowledge as of <cutoff>)".
 - **No live view:** the grill happens in the chat, and the ADRs are the record.
 - **Instruction files:** only `AGENTS.md` carries the rules. Pointer files are added only for agents that don't read `AGENTS.md` by default. In 2026-12 that's Claude Code (`CLAUDE.md` with `@AGENTS.md`) and Gemini CLI (`GEMINI.md` with `@./AGENTS.md`). Codex, Cursor, Copilot, Amp, OpenCode and Zed read `AGENTS.md`, and so does Cline since v3.37.0.
@@ -136,10 +139,23 @@ The re-test after the first release passed every check, and found these gaps, no
 - Git edge cases had no defined behavior: no user name or email, git older than 2.28, a folder inside another repository, a fresh clone, no git at all.
 - Installing without `-g` left the skill's own files in the folder being set up (ADR-0002).
 
+### Refinements from the fix-batch runs (2026-12-03)
+
+Seven simulated runs on the fixed skill (a Go API, a Python CLI without git, a Next.js app on a machine with no git name or email, an adoption, a standup bot, a folder inside a monorepo, and a fresh clone holding the skill's install files) all followed the `grill-me` file preflight printed, and every result passed the checker (the no-identity run failing only the deliberate "not committed" check). Their reviews led to these clarifications:
+- "Note for later" at setup has no stopgap; the stopgap belongs to gaps found during a build. Three runs had read it both ways.
+- What counts as **mechanical** is defined, and *Consequences* and *Deferred* may not introduce new choices. Several runs had written unasked details into them.
+- The recap says what will happen in git, so a fresh clone's commit is approved, not just performed.
+- The conventions set comes after the git checks; in a parent repository the branch item becomes the parent's rules. Naming's alternatives are recorded only in ADR-0002.
+- Implementation branches are named `implementation/<short-kebab-name>`, and choosing another branch model brings a follow-up set (names, merging, agent commits, pushes and pull requests).
+- The coverage list adds "who may see what", installation or deployment and CI, and lets a prompt that doesn't apply be skipped with a note.
+- Without a git identity, the files are staged; ADR-0001's *Version control* line is corrected if step 8 differs from it; a declined `git init` gets finishing commands in the hand-off.
+- A README that already starts with the project's name and a description gets no `## About` section.
+- In a subfolder of another repository, only the folder's own contents decide the mode, and the hand-off says where to start Claude Code.
+
 ## Consequences
 
 - One command ends with a grilled design and real ADRs. The first code change after init is covered by them.
-- A full grill takes a while, and asking everything in it makes it longer. The skill trades speed for decisions that are recorded with their reasons, and sets keep the standard answers quick.
+- A full grill takes a while, and asking everything in it makes it longer: the fix-batch runs asked 15 to 22 questions for small projects. The skill trades speed for decisions that are recorded with their reasons, and sets keep the standard answers quick.
 - Generated projects ask the user about gaps during the build instead of having the agent decide them, so builds pause more often.
 
 ## Deferred
