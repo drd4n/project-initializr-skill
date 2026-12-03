@@ -90,9 +90,13 @@ nearest_merge_base() {
   printf '%s' "$best_base"
 }
 
+# What adr_in_progress checked, for the reminder text.
+checked="none uncommitted, on this branch, or not yet pushed"
+
 adr_in_progress() {
   if ! git -C "$project_root" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     # Not a git repository: an ADR modified in the last 24 hours counts.
+    checked="none modified in the last 24 hours"
     find "$project_root/docs/adr" -maxdepth 1 -name '[0-9][0-9][0-9][0-9]-*.md' -mmin -1440 2>/dev/null \
       | grep -q .
     return
@@ -142,7 +146,7 @@ adr_in_progress && exit 0
 
 escaped_path="$(json_escape "$relative_path")"
 
-agent_message="ADR reminder (docs/adr/0001-development-process.md): you are editing ${escaped_path}, but no ADR is in progress (none uncommitted, on this branch, or not yet pushed). This project's rule is grill-me with the user, then write or update the area's ADR in docs/adr/, then code. If this change was already grilled and its ADR is written, carry on. Otherwise stop, tell the user, and run /grill-me first. This edit was not blocked."
+agent_message="ADR reminder (docs/adr/0001-development-process.md): you are editing ${escaped_path}, but no ADR is in progress (${checked}). This project's rule is grill-me with the user, then write or update the area's ADR in docs/adr/, then code. If this change was already grilled and its ADR is written, carry on. Otherwise stop, tell the user, and run /grill-me first. This edit was not blocked."
 
 user_message="ADR reminder: ${escaped_path} was edited with no ADR in progress (grill-me -> ADR -> code). Shown once per session; start the agent with ADR_REMINDER=off to silence it."
 
