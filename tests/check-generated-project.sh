@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 # Checks the files project-initializr wrote into a project.
-# Usage: bash tests/check-generated-project.sh <project directory> [--adoption]
+# Usage: bash tests/check-generated-project.sh <project directory> [--adoption [base branch]]
 #
 # Used for the end-to-end runs (ADR-0002): run the skill in a throwaway folder,
-# then point this at it. With --adoption, it also checks that the files that
-# existed at HEAD kept their original lines and that nothing was committed.
+# then point this at it. With --adoption, it checks that the files that existed
+# on the base branch (default main) kept their original lines, and that the run
+# made one commit holding only its own files, on a new branch off the base.
 
 set -u
 
-project="${1:?usage: check-generated-project.sh <project directory> [--adoption]}"
+project="${1:?usage: check-generated-project.sh <project directory> [--adoption [base branch]]}"
 mode="${2:-new}"
+base_branch="${3:-main}"
 repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 templates="$repository_root/skills/project-initializr/templates"
 
@@ -68,21 +70,46 @@ for number in $(sed -n '/^## Project rules from accepted ADRs/,$p' AGENTS.md | g
   check "AGENTS.md rule ADR-$number exists" "ls docs/adr/$number-*.md >/dev/null 2>&1"
 done
 
+# --- the skill's own install files (installed without -g) ----------------------------
+install_files='^(\.agents/skills/project-initializr/.*|\.claude/skills/project-initializr(/.*)?|skills-lock\.json)$'
+skill_files='^(AGENTS\.md|CLAUDE\.md|GEMINI\.md|README\.md|\.gitignore|\.claude/settings\.json|\.claude/hooks/adr-reminder\.sh|docs/.*)$'
+if [ -d .git ]; then
+  committed_install_files="$(git ls-files | grep -E "$install_files")"
+  check "the skill's install files are not committed" "[ -z \"\$committed_install_files\" ]" "committed: $committed_install_files"
+fi
+
 # --- mode-specific -----------------------------------------------------------------
 if [ "$mode" = "--adoption" ]; then
   check "adoption writes exactly two ADRs" "[ $adr_count -eq 2 ]" "found $adr_count"
-  for file in $(git ls-tree --name-only -r HEAD); do
-    original_lines_missing="$(git show "HEAD:$file" | grep -v '^[[:space:]]*$' | while IFS= read -r line; do grep -qxF -- "$line" "$file" || printf '%s\n' "$line"; done)"
+  for file in $(git ls-tree --name-only -r "$base_branch"); do
+    original_lines_missing="$(git show "$base_branch:$file" | grep -v '^[[:space:]]*$' | while IFS= read -r line; do grep -qxF -- "$line" "$file" || printf '%s\n' "$line"; done)"
     check "$file keeps its original lines" "[ -z \"\$original_lines_missing\" ]" "lost: $original_lines_missing"
   done
-  check "nothing was committed" "[ -z \"\$(git ls-tree -r --name-only HEAD -- docs/adr/0001-development-process.md)\" ] && [ -n \"\$(git status --porcelain)\" ]" "ADR-0001 is in HEAD, or nothing is uncommitted"
+  current_branch="$(git symbolic-ref -q --short HEAD)"
+  check "adoption: on a new branch, not $base_branch" "[ -n '$current_branch' ] && [ '$current_branch' != '$base_branch' ]" "current branch: $current_branch"
+  check "adoption: one commit on top of $base_branch" "[ \"\$(git rev-list --count '$base_branch'..HEAD)\" = 1 ]" "$(git log --oneline "$base_branch"..HEAD | head -5)"
+  foreign="$(git diff --name-only "$base_branch" HEAD | grep -vE "$skill_files")"
+  check "adoption: the commit holds only the skill's files" "[ -z \"\$foreign\" ]" "also committed: $foreign"
+  check "adoption: ADR-0001 is committed on the branch" "[ -n \"\$(git ls-tree -r --name-only HEAD -- docs/adr/0001-development-process.md)\" ]"
+  check "adoption: $base_branch is untouched" "[ -z \"\$(git ls-tree -r --name-only '$base_branch' -- docs/adr/0001-development-process.md)\" ]" "ADR-0001 is on $base_branch"
+  left_over="$(git status --porcelain | sed 's/^...//' | grep -E "$skill_files")"
+  check "adoption: none of the skill's files left uncommitted" "[ -z \"\$left_over\" ]" "uncommitted: $left_over"
+  check "adoption: nothing pushed" "[ -z \"\$(git branch -r --contains HEAD 2>/dev/null)\" ]"
 else
-  unexpected="$(find . -path ./.git -prune -o -type f -print | sed 's|^\./||' \
-    | grep -vE '^(AGENTS\.md|CLAUDE\.md|GEMINI\.md|README\.md|\.gitignore|\.claude/.*|docs/.*)$')"
+  # Files that were there before the setup commit (a fresh clone's README or
+  # LICENSE) aren't the skill's doing.
+  preexisting=""
+  if [ -d .git ] && git rev-parse -q --verify HEAD~1 >/dev/null 2>&1; then
+    preexisting="$(git ls-tree -r --name-only HEAD~1)"
+  fi
+  unexpected="$(find . -path ./.git -prune -o \( -type f -o -type l \) -print | sed 's|^\./||' \
+    | grep -vE "$skill_files" | grep -vE "$install_files" \
+    | while IFS= read -r file; do printf '%s\n' "$preexisting" | grep -qxF -- "$file" || printf '%s\n' "$file"; done)"
   check "no code was scaffolded" "[ -z \"\$unexpected\" ]" "unexpected files: $unexpected"
   if [ -d .git ]; then
-    check "git: init committed, nothing left uncommitted" "[ \"\$(git rev-list --count HEAD 2>/dev/null)\" -ge 1 ] && [ -z \"\$(git status --porcelain)\" ]" "$(git status --short | head -5)"
-    check "git: no remote" "[ -z \"\$(git remote)\" ]"
+    uncommitted="$(git status --porcelain --untracked-files=all | sed 's/^...//' | grep -vE "$install_files")"
+    check "git: setup committed, nothing left uncommitted" "[ \"\$(git rev-list --count HEAD 2>/dev/null)\" -ge 1 ] && [ -z \"\$uncommitted\" ]" "uncommitted: $uncommitted"
+    check "git: setup commit not pushed" "[ -z \"\$(git branch -r --contains HEAD 2>/dev/null)\" ]"
   fi
 fi
 

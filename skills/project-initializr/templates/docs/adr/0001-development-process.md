@@ -17,7 +17,7 @@ Sections 1 and 2 are the workflow this project took on through the project-initi
 1. Every feature, fix, refactor, or other change starts with a `grill-me` session with the user: one question at a time, each with a recommended answer, until every branch is resolved.
 2. The outcome is recorded in `docs/adr/NNNN-kebab-title.md` from `docs/adr/template.md`, and listed in the README's ADR index.
 3. Only then is code, or anything outside `docs/`, changed.
-4. **One ADR per area.** A change to an existing area updates that area's ADR: the new decision replaces the old one, and the replaced choice moves to *Alternatives considered*. A new area gets a new ADR with the next number. Version control keeps every earlier version.
+4. **One ADR per area.** A change to an existing area updates that area's ADR: the new decision replaces the old one, and the replaced choice moves to *Alternatives considered*. A new area gets a new ADR with the next number. Version control, when the project has it, keeps every earlier version; without it, the entry in *Alternatives considered* is the only record of the replaced choice.
 5. `grill-me` and `grill-with-docs` are installed per machine (pinned to `mattpocock/skills@e3b90b5`), not copied into this repository. `grill-with-docs` runs only when the user asks for it, and this project's ADR rules win over its own.
 
 ### 2. How it's enforced
@@ -30,7 +30,7 @@ Sections 1 and 2 are the workflow this project took on through the project-initi
 
 - **Branches:** {{BRANCH_DECISION}}
 - **Agent autonomy:** {{AUTONOMY_DECISION}}
-- **Version control:** {{GIT_DECISION: for example "git, initialized at setup with a first commit on main", or "not under git yet; the branch convention applies once it is"}}
+- **Version control:** {{GIT_DECISION: what happened, for example "git, initialized at setup with a first commit on main", "git, initialized at setup; not committed yet because git had no user name or email", "part of the parent repository <name>; its branch rules apply", or "not under git yet; the branch convention applies once it is"}}
 - **Naming** is a technical convention, recorded in ADR-0002.
 
 ## Alternatives considered
@@ -42,15 +42,15 @@ These were weighed when the project-initializr workflow was designed:
 - **Immutable ADRs with "superseded by" chains:** rejected. Readers would have to follow several ADRs to learn the current design.
 - **Copying `grill-me` into the repository:** rejected. It's installed per machine instead.
 
-Grilled for this project:
+Offered for this project:
 
-{{CONVENTION_ALTERNATIVES: one bullet per rejected branch, autonomy or version-control option, with why}}
+{{CONVENTIONS_OFFERED: what the user was offered and chose. If they accepted the recommended set: "Recommended set accepted." and one bullet per alternative that was offered (for example "**Trunk-based branches** (only main plus short-lived branches): offered, not chosen."). For each item they changed: a bullet with the option they turned down and their reason. Never invent a reason.}}
 
 ## Consequences
 
 - Each change starts slower, but every decision is recorded with its reasons, so there are fewer reversals.
-- Once an ADR's work is pushed (with no remote: a day after it's committed), the next change needs a new or updated ADR.
-- Right after setup, the reminder stays quiet until the setup ADRs are pushed (with no remote, for about a day; without git, for a day after they're written). That window is for building what was just grilled.
+- An ADR covers edits only while it counts as in progress: uncommitted; on a feature branch, for as long as work continues on that branch; on an integration branch, until it's pushed; with no remote, for a day after it's committed; without git, for a day after it was last edited. After that, the next change needs a new or updated ADR.
+- Right after setup, the reminder stays quiet while the setup ADRs count as in progress: until they're committed, then until they're pushed (with no remote, for about a day; without git, for a day after they're written). That window is for building what was just grilled.
 - Limits: the reminder checks that some ADR is in progress, not that a grill happened or that the ADR covers the edited file; it doesn't see edits made through shell commands; agents other than Claude Code only get the written rules; Claude Code applies project hooks only after the user trusts the project.
 
 ## Deferred
