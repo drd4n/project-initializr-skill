@@ -34,6 +34,8 @@ done
 # --- no placeholders left -------------------------------------------------------
 leftover="$(grep -ln '{{' AGENTS.md CLAUDE.md GEMINI.md README.md docs/adr/*.md 2>/dev/null)"
 check "no {{placeholders}} left" "[ -z \"\$leftover\" ]" "placeholders in: $leftover"
+open_markers="$(grep -ln '\[OPEN:' AGENTS.md README.md docs/adr/*.md 2>/dev/null)"
+check "no [OPEN: …] markers left" "[ -z \"\$open_markers\" ]" "markers in: $open_markers"
 
 # --- instruction files ----------------------------------------------------------
 check "AGENTS.md has the workflow" "grep -q 'grill-me → ADR → code' AGENTS.md"
