@@ -1,8 +1,8 @@
 # ADR-0002: Technical foundation
 
 - **Status:** Accepted
-- **Date:** 2026-12-02
-- **Grilled:** yes (`/grill-me` session on 2026-12-01)
+- **Date:** 2026-12-03
+- **Grilled:** yes (`/grill-me` sessions on 2026-12-01 and 2026-12-03)
 
 ## Context
 
@@ -14,7 +14,9 @@ Research (2026-12-01): the `skills` CLI v1.9.1 (`npx skills add --help`) install
 
 ### Distribution
 
-- The skill is installed with the `skills` CLI: `npx skills add <owner>/project-initializr-skill`. Its name is **`project-initializr`**, so users type `/project-initializr`.
+- The skill is installed with the `skills` CLI at user level: `npx skills add <owner>/project-initializr-skill -g`. It runs once per project, so it belongs to the user's machine, not to a project. Its name is **`project-initializr`**, so users type `/project-initializr`.
+- The README also documents the project-level install (the same command without `-g`) for teams that want the skill pinned in a repository, and says that the CLI's `✗ PromptScript does not support global skill installation` line is harmless.
+- The skill recognizes its own install files (`.agents/skills/project-initializr/`, `.claude/skills/project-initializr`, `skills-lock.json`): it ignores them when picking the mode, never commits them, and mentions them in the hand-off (ADR-0003).
 - The repository layout:
 
 ```text
@@ -43,8 +45,8 @@ AGENTS.md  CLAUDE.md  GEMINI.md  .claude/   this repository's own workflow (ADR-
 - `tests/adr-reminder.test.sh` runs the reminder hook against throwaway git repositories, one test per detection case in ADR-0005, plus output validity and the byte-identical copy check.
 - `tests/preflight.test.sh` runs preflight with a fake `HOME` and a stub `npx`, so nothing is installed on the machine.
 - `tests/run.sh` runs both.
-- `tests/check-generated-project.sh <folder> [--adoption]` validates what the skill wrote into a project: every file present, no placeholders left, the hook byte-identical and executable, every ADR on the template and in the README index, `AGENTS.md` rules pointing at real ADRs, no code scaffolded, and the git state. With `--adoption`, it also checks that pre-existing lines were kept and nothing was committed.
-- Before a release: end-to-end runs of the whole skill in throwaway folders with a simulated user (three new projects on different stacks, one adoption of an existing repository) in Claude Code, plus one run in a second agent (cursor-agent). A real Claude Code session in a generated project confirms that the hook's output is accepted. Every throwaway folder, marker file and test install is deleted afterwards.
+- `tests/check-generated-project.sh <folder> [--adoption [base branch]]` validates what the skill wrote into a project: every file present, no placeholders or `[OPEN: …]` markers left, the hook byte-identical and executable, every ADR on the template and in the README index, `AGENTS.md` rules pointing at real ADRs, no code scaffolded, the skill's own install files not committed, and the git state (nothing left uncommitted, nothing pushed). With `--adoption`, it checks instead that pre-existing lines were kept and that the run made one commit, holding only its own files, on a new branch off the base branch (default `main`), which is left untouched.
+- Before a release: end-to-end runs of the whole skill in throwaway folders with a simulated user in Claude Code: three new projects on different stacks, one adoption of an existing repository, a folder inside a parent repository, and a fresh clone with only a README. Plus one run in a second agent (cursor-agent), an install from GitHub with `-g` into a throwaway home folder, and a real Claude Code session in a generated project to confirm that the hook's output is accepted. Every throwaway folder, marker file and test install is deleted afterwards.
 
 ## Alternatives considered
 
@@ -53,6 +55,8 @@ AGENTS.md  CLAUDE.md  GEMINI.md  .claude/   this repository's own workflow (ADR-
 - **The hook as a compiled or Node program:** rejected. It would need a runtime on every machine just to print a warning.
 - **`bats` for tests:** rejected. It's one more thing to install, and plain bash is enough.
 - **Dotfile names inside `templates/`:** rejected, because an installer could skip hidden files.
+- **A project-level install (no `-g`) as the README's main command:** the first version, replaced on 2026-12-03. Users run it in the folder they're about to set up, which then isn't empty: the skill could pick the wrong mode, commit its own files, and fail the checker.
+- **README with `-g` but no handling in the skill:** rejected. Anyone who installs without `-g` would still hit those problems.
 
 ## Consequences
 

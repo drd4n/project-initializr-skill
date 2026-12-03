@@ -1,8 +1,8 @@
 # ADR-0004: Preflight, installing grill-me and grill-with-docs
 
 - **Status:** Accepted
-- **Date:** 2026-12-02
-- **Grilled:** yes (`/grill-me` session on 2026-12-01)
+- **Date:** 2026-12-03
+- **Grilled:** yes (`/grill-me` sessions on 2026-12-01 and 2026-12-03)
 
 ## Context
 
@@ -24,7 +24,7 @@ Research (2026-12-02):
 - A missing skill is installed from the **pinned commit `e3b90b5238f38cdea5996e16861dcae28ef52eda`** with the **pinned CLI `skills@1.9.1`**, at user level (`-g`), into the agents the CLI detects (no `-a`), with telemetry off (`DISABLE_TELEMETRY=1 DO_NOT_TRACK=1`).
 - The CLI's exit code isn't trusted. Preflight checks the files again afterwards.
 - If anything is still missing (no Node.js, no network, or a failed install), preflight exits 1 and prints the manual install command. The agent shows it to the user and **stops until they confirm**.
-- `SKILL.md` tells the agent how to use whatever version is installed: invoke it if possible; otherwise read its `SKILL.md` and follow it; and if it only delegates, follow the skill it names.
+- Preflight prints where it found each skill. **During setup, the agent reads the `grill-me` `SKILL.md` at that path and follows it itself.** It never invokes `grill-me` by name through its skill tool, because the agent, not preflight, would then choose which copy loads: a user's own edited copy in another folder, or a copy belonging to another repository the agent has open. If the file only delegates to another skill, the agent reads and follows that skill the same way.
 - Moving to a newer commit is a deliberate change to this repository, made with its own grill and an update to this ADR.
 
 ## Alternatives considered
@@ -33,11 +33,14 @@ Research (2026-12-02):
 - **Bundling copies in this repository:** rejected. It means maintaining a fork.
 - **Embedding `grill-me` in each project**, as the original project did: rejected by the owner.
 - **Replacing a different installed version:** rejected. Users keep their own copy.
+- **Invoking `grill-me` by name when the agent can:** the first version, replaced on 2026-12-03. `SKILL.md` said both "follow the copy preflight reported" and "invoke it", and an invoked skill can be a different file from the one preflight checked.
+- **Invoking by name, then telling the user if a different file loaded:** rejected. It adds a question to every such setup.
 
 ## Consequences
 
 - New machines get exactly the tested prompts. Upstream improvements arrive only when this repository moves the pin.
 - Preflight needs Node.js (`npx`) and network access to install. Without them, the user installs by hand.
+- Every agent follows the same `grill-me` text during setup, the one preflight checked. A user's own edited copy is followed only if it's the one preflight found first. Later changes in a generated project invoke `grill-me` normally (`AGENTS.md`).
 
 ## Deferred
 

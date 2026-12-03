@@ -85,6 +85,14 @@ expect() {
   esac
 }
 
+# expect_text <name> <text> <output>: the output contains the text.
+expect_text() {
+  case "$3" in
+    *"$2"*) pass "$1" ;;
+    *) fail "$1" "expected \"$2\" in: $3" ;;
+  esac
+}
+
 echo "adr-reminder hook"
 
 # --- paths that never warn -------------------------------------------------
@@ -104,10 +112,16 @@ touch -t "$(seconds_ago_as_touch_time 172800)" "$project/docs/adr/0001-process.m
 run_hook "$project" "$project/src/a.txt" nogit-3; expect "no git, ADR older than 24 hours: warns" agent-and-user "$output"
 printf '# not an ADR\n' > "$project/docs/adr/template.md"
 run_hook "$project" "$project/src/a.txt" nogit-4; expect "no git, only template.md changed: warns" agent-and-user "$output"
+expect_text "no git: the reminder names the 24-hour check" "none modified in the last 24 hours" "$output"
+case "$output" in
+  *"not yet pushed"*) fail "no git: the reminder doesn't use the git wording" "got: $output" ;;
+  *) pass "no git: the reminder doesn't use the git wording" ;;
+esac
 
 # --- git: uncommitted -------------------------------------------------------
 project="$(new_git_project uncommitted)"
 run_hook "$project" "$project/src/main.txt" git-1; expect "git, nothing in progress: warns" agent-and-user "$output"
+expect_text "git: the reminder names the git checks" "none uncommitted, on this branch, or not yet pushed" "$output"
 printf '# ADR\n' > "$project/docs/adr/0001-process.md"
 run_hook "$project" "$project/src/main.txt" git-2; expect "git, untracked ADR: silent" silent "$output"
 g "$project" add -A
@@ -189,6 +203,39 @@ g "$project" push -q origin dev 2>/dev/null
 run_hook "$project" "$project/src/main.txt" dev-5; expect "on dev with upstream, ADR pushed (not yet in main): warns" agent-and-user "$output"
 g "$project" switch -q -c implementation/other
 run_hook "$project" "$project/src/main.txt" dev-6; expect "implementation branch without upstream, ADR only on origin/dev: warns" agent-and-user "$output"
+
+# --- git init without a first commit (setup couldn't commit) -------------------
+project="$(new_project no-commits)"
+g "$project" init -q
+run_hook "$project" "$project/src/main.txt" unborn-1; expect "no commits yet, no ADR: warns" agent-and-user "$output"
+printf '# ADR\n' > "$project/docs/adr/0001-process.md"
+run_hook "$project" "$project/src/main.txt" unborn-2; expect "no commits yet, untracked ADR: silent" silent "$output"
+
+# --- a project folder inside a parent repository -------------------------------
+parent="$work_directory/parent"
+mkdir -p "$parent/docs/adr"
+g "$parent" init -q
+printf '# parent ADR\n' > "$parent/docs/adr/0001-parent.md"
+printf 'parent code\n' > "$parent/parent.txt"
+g "$parent" add -A
+GIT_AUTHOR_DATE="$old_date" GIT_COMMITTER_DATE="$old_date" g "$parent" commit -q -m "parent"
+project="$parent/new-tool"
+mkdir -p "$project/docs/adr" "$project/src"
+run_hook "$project" "$project/src/main.txt" nested-1; expect "inside a parent repository, no ADR: warns" agent-and-user "$output"
+printf '# ADR\n' > "$project/docs/adr/0001-process.md"
+run_hook "$project" "$project/src/main.txt" nested-2; expect "inside a parent repository, untracked ADR in the project: silent" silent "$output"
+run_hook "$project" "$project/docs/adr/0001-process.md" nested-3; expect "inside a parent repository, editing the project's docs/: silent" silent "$output"
+g "$parent" switch -q -c feature/new-tool
+g "$parent" add -A
+GIT_AUTHOR_DATE="$old_date" GIT_COMMITTER_DATE="$old_date" g "$parent" commit -q -m "new tool ADR"
+run_hook "$project" "$project/src/main.txt" nested-4; expect "inside a parent repository, ADR committed on the parent's feature branch: silent" silent "$output"
+g "$parent" switch -q main
+g "$parent" merge -q --no-ff -m "merge" feature/new-tool
+GIT_AUTHOR_DATE="$old_date" GIT_COMMITTER_DATE="$old_date" g "$parent" commit -q --amend --no-edit
+g "$parent" switch -q -c feature/other
+run_hook "$project" "$project/src/main.txt" nested-5; expect "inside a parent repository, ADR only in the parent's old history: warns" agent-and-user "$output"
+printf '# parent ADR 2\n' > "$parent/docs/adr/0002-parent-only.md"
+run_hook "$project" "$project/src/main.txt" nested-6; expect "inside a parent repository, only the parent's own ADR changed: warns" agent-and-user "$output"
 
 # --- once per session for the user, every edit for the agent -----------------
 project="$(new_project sessions)"

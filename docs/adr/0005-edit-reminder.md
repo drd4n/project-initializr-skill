@@ -1,8 +1,8 @@
 # ADR-0005: Keeping the workflow after init, the edit reminder
 
 - **Status:** Accepted
-- **Date:** 2026-12-02
-- **Grilled:** yes (`/grill-me` session on 2026-12-01)
+- **Date:** 2026-12-03
+- **Grilled:** yes (`/grill-me` sessions on 2026-12-01 and 2026-12-03)
 
 ## Context
 
@@ -34,6 +34,8 @@ A file `docs/adr/NNNN-*.md` (`template.md` doesn't count) changed in any of thes
 3. **Committed but not pushed:** commits after `@{upstream}`. With no upstream, commits after the nearest `origin` integration branch. **With no remote at all, ADR commits from the last 24 hours.**
 4. **Outside git:** an ADR modified in the last 24 hours.
 
+The same rules hold in a repository with no commits yet (only uncommitted ADRs can count) and in a project folder inside a larger repository (the paths are read relative to the project folder, and the branches are the parent repository's). `tests/adr-reminder.test.sh` covers both.
+
 Rule 2 was refined after the end-to-end regression run. It first measured from the default branch (`main`). Under the recommended `main` ← `dev` ← `implementation/*` model, any ADR merged into `dev` then counted as in progress on `dev` and on every implementation branch until the owner merged `dev` into `main`, which could silence the reminder for weeks. Measuring from the nearest integration branch, and not applying rule 2 on integration branches, fixes it. `tests/adr-reminder.test.sh` has the cases, and they fail against the old rule.
 
 The last rule in case 3 is a build-time refinement. The grill said "with no upstream, every local commit counts as not pushed". Applied literally, a repository that never gets a remote would be silenced forever by its first ADR. The 24-hour window keeps the intent: the first code after init is covered, and the reminder comes back later.
@@ -56,18 +58,21 @@ The last rule in case 3 is a build-time refinement. The grill said "with no upst
 - **Measuring rule 2 from the default branch:** the first version. Replaced because it treated everything merged into `dev` as in progress until the owner's next merge into `main`.
 - **Warning both the agent and the user on every edit:** chosen at first, then replaced. The user sees it once per session instead.
 - **Once per session for both:** rejected. The agent can lose a single reminder to context compaction.
+- **Also watching shell commands:** considered after the 2026-12-03 re-test showed an agent writing a file through a shell command on its own, and left out by the owner. The limit stays, and `AGENTS.md` still carries the rule for those edits.
 
 ## Consequences
 
 - No one is ever stopped. Claude Code users are reminded at the moment of editing.
 - Limits:
   - The hook checks that *some* ADR is in progress, not that a grill happened or that the ADR covers the edited file.
-  - It doesn't see edits made through shell commands.
+  - It doesn't see edits made through shell commands. This happens in practice: in the 2026-12-03 re-test, an agent wrote a file with `printf … >` without being asked to, and no reminder appeared.
   - Agents other than Claude Code only get `AGENTS.md`.
   - Claude Code applies project hooks only after the user trusts the project.
+- In a project folder inside a larger repository, Claude Code loads `.claude/settings.json` only from the folder it's started in. The reminder runs when Claude Code is started in the project folder, not at the parent's root, and the hand-off says so.
 - Windows needs Git Bash for the hook to run. Without it, the hook fails quietly and never blocks.
 - **A quiet first day.** Right after setup, the reminder stays quiet until the setup ADRs are pushed: with no remote, for about a day; without git, for a day after they're written. The end-to-end runs confirmed it. It's intended, since that window is for building what was just grilled, and the hand-off and the generated ADR-0001 tell the user.
-- The reminder text names what it checked ("none uncommitted, on this branch, or not yet pushed") rather than "on this branch", which was wrong outside git.
+- The reminder text names what it checked: in git, "none uncommitted, on this branch, or not yet pushed"; outside git, "none modified in the last 24 hours". The first version said "on this branch", and then used the git wording outside git too, which was wrong there.
+- If setup or adoption left the ADRs uncommitted, the reminder stays quiet until they're committed. On an adoption branch, the adoption ADRs count as in progress until the branch is merged.
 
 ## Deferred
 
